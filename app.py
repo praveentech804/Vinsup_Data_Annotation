@@ -773,11 +773,11 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     init_db()
-    port = 5574
-    server = HTTPServer(("127.0.0.1", port), Handler)
-    print(f"HONOS_OFFLINE_SUITE running at http://127.0.0.1:{port}")
+    host = "0.0.0.0"
+    port = int(os.environ.get("PORT", "5574"))
+    server = HTTPServer((host, port), Handler)
+    print(f"HONOS_OFFLINE_SUITE running on {host}:{port}")
     print(f"Templates directory: {TEMPLATES_DIR}")
-    threading.Timer(0.8, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
