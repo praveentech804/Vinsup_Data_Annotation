@@ -776,7 +776,7 @@ if __name__ == "__main__":
     host = "0.0.0.0"
     port = int(os.environ.get("PORT", "5574"))
     server = HTTPServer((host, port), Handler)
-    print(f"HONOS_OFFLINE_SUITE running on {host}:{port}")
+    print(f"Application running on {host}:{port}")
     print(f"Templates directory: {TEMPLATES_DIR}")
     try:
         server.serve_forever()

@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: keytagging-software
+    runtime: python
+    plan: free
+    buildCommand: python -m py_compile app.py
+    startCommand: python app.py
