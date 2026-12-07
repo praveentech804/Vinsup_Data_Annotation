@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ADMIN DASHBOARD — Vinsup Data Annotation</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#f8fafc; color:#0f172a; }
+  .nav { background:#0f172a; color:#fff; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .nav-links button { background:transparent; color:#cbd5e1; border:1px solid #334155; padding:7px 13px; border-radius:5px; cursor:pointer; margin-right:6px; font-weight:bold; font-size:12px; }
+  .nav-links button.active, .nav-links button:hover { background:#2563eb; color:#fff; border-color:#2563eb; }
+  .wrap { padding:20px; }
+  .sec { display:none; }
+  .sec.active { display:block; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:18px; margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+  label { display:block; font-size:11.5px; font-weight:bold; margin-bottom:4px; color:#334155; }
+  input, select, textarea { width:100%; padding:7px; border:1px solid #cbd5e1; border-radius:4px; box-sizing:border-box; font-size:12.5px; }
+  .btn { background:#0f172a; color:#fff; border:none; padding:7px 12px; border-radius:5px; cursor:pointer; font-weight:bold; font-size:12px; }
+  .btn:hover { background:#2563eb; }
+  .btn-del { background:#dc2626; color:#fff; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-size:11.5px; }
+  .btn-dl { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; border:none; padding:7px 13px; border-radius:5px; cursor:pointer; font-weight:bold; font-size:12px; }
+  .tw { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th, td { border:1px solid #cbd5e1; padding:6px; font-size:12px; text-align:center; white-space:nowrap; }
+  th { background:#f1f5f9; font-weight:bold; }
+  .num-in { width:62px; padding:4px; text-align:center; }
+  .txt-in { width:92px; padding:4px; text-align:center; font-size:12px; }
+  .sel-in { padding:4px; font-size:12px; width:auto; }
+  .summary-bar { display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:12.5px; }
+  .pill { background:#f1f5f9; border:1px solid #cbd5e1; padding:6px 12px; border-radius:6px; font-weight:bold; }
+  .pbi-box { background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#0c4a6e 100%); color:#fff; border-radius:12px; padding:18px; border:2px solid #38bdf8; box-shadow:0 12px 30px rgba(15,23,42,0.18); }
+  .pbi-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:14px 0; }
+  .pbi-kpi { background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.16); border-radius:10px; padding:12px; }
+  .pbi-kpi .v { font-size:20px; font-weight:bold; color:#38bdf8; margin-top:4px; }
+  .pbi-canvas { width:100%; max-width:100%; height:auto; border-radius:10px; background:#0b1120; display:block; border:1px solid rgba(148,163,184,0.3); }
+
+  /* Reference-inspired Employee Performance Dashboard */
+  .perf-shell { background:#fcf8f2; border:2px solid #5c140e; border-radius:16px; padding:18px; color:#2b110e; }
+  .perf-banner { background:#5c140e; color:#fff; padding:14px 18px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+  .perf-grid { display:grid; grid-template-columns:300px 1fr; gap:16px; }
+  @media (max-width: 900px) { .perf-grid { grid-template-columns:1fr; } }
+  .perf-left { background:#f9dfd9; border-radius:14px; padding:16px; text-align:center; border:1px solid #e6b8ae; }
+  .perf-avatar { width:92px; height:92px; border-radius:50%; background:#5c140e; color:#fff; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:bold; margin:0 auto 10px auto; }
+  .perf-pill-dark { background:#5c140e; color:#fff; padding:6px 12px; border-radius:8px; font-weight:bold; font-size:13px; margin:10px 0 6px 0; display:inline-block; }
+  .perf-cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:10px; font-size:11px; }
+  .perf-cal div { padding:5px 2px; border-radius:4px; background:#fff; border:1px solid #f0c9c0; }
+  .perf-right-top { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-bottom:14px; }
+  .perf-panel { background:#fffaf2; border:1px solid #decbb2; border-radius:14px; padding:14px; }
+  .donut-wrap { display:flex; gap:18px; justify-content:space-around; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .donut-card { text-align:center; }
+  .donut { width:84px; height:84px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 6px auto; font-weight:bold; font-size:18px; color:#2b110e; position:relative; }
+  .donut span { background:#fffaf2; width:58px; height:58px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .bar-row { display:flex; align-items:center; gap:8px; margin:7px 0; font-size:12px; }
+  .bar-track { flex:1; height:12px; background:#f6e7c8; border-radius:6px; overflow:hidden; }
+  .bar-fill { height:100%; background:#d97706; border-radius:6px; }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="/image_f53d5d.png" alt="Vinsup Logo" style="height:34px;background:#fff;padding:3px 6px;border-radius:5px;" onerror="this.style.display='none'">
+      <div><strong>Vinsup Data Annotation</strong> — <strong>ADMIN DASHBOARD</strong></div>
+    </div>
+    <div class="nav-links">
+      <button class="active" onclick="showTab('t-emp', this)">Users & Summary</button>
+      <button onclick="showTab('t-monthly', this)">Monthly Sheet</button>
+      <button onclick="showTab('t-att', this)">Employee Attendance</button>
+      <button onclick="showTab('t-perf', this)">Employee Performance</button>
+      <button onclick="showTab('t-reports', this)">4K Reports & Downloads</button>
+      <button onclick="showTab('t-alerts', this)">Mobile & Security Alerts</button>
+      <button onclick="showTab('t-creds', this)">ADMIN Credentials</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- ADD USER / EMPLOYEE WITH ROLE SELECTION -->
+    <div id="t-emp" class="sec active">
+      <div class="card">
+        <h3>Add User (Role Selection: EMPLOYEE / MANAGER / ADMIN / HR — Any Box Can Be Left Blank)</h3>
+        <form onsubmit="addEmployee(event)">
+          <div class="grid">
+            <div><label>Role</label>
+              <select id="role">
+                <option value="EMPLOYEE" selected>EMPLOYEE</option>
+                <option value="MANAGER">MANAGER</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="HR">HR</option>
+              </select>
+            </div>
+            <div><label>Roll No</label><input id="roll_no"></div>
+            <div><label>Name</label><input id="full_name"></div>
+            <div><label>Username</label><input id="username"></div>
+            <div><label>Password</label><input type="password" id="password"></div>
+            <div><label>Status</label>
+              <select id="status"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+            </div>
+            <div><label>Project</label>
+              <select id="project">
+                <option value="Tagging" selected>Tagging</option>
+                <option value="Annotation">Annotation</option>
+              </select>
+            </div>
+            <div><label>Process</label><input id="process" value="0"></div>
+            <div><label>Location (District)</label>
+              <select id="state"></select>
+            </div>
+            <div><label>Month Target</label><input type="number" id="m_target" value="108000"></div>
+            <div><label>Hours Worked</label><input type="number" step="0.5" id="hours_worked" value="0"></div>
+            <div><label>Phone / Alert Mobile</label><input id="phone"></div>
+            <div><label>Email</label><input id="email"></div>
+            <div><label>DOB</label><input type="date" id="dob"></div>
+            <div><label>Gender</label><input id="gender"></div>
+            <div><label>Joining Date</label><input type="date" id="joining_date"></div>
+            <div><label>Shift</label><input id="shift" value="Day Shift"></div>
+          </div>
+          <button class="btn" style="margin-top:12px;" type="submit">+ Add User</button>
+        </form>
+      </div>
+
+      <!-- ADMIN SUMMARY: EVERY COLUMN DIRECTLY EDITABLE + OLD PASSWORD VIEW -->
+      <div class="card">
+        <h3>User Summary & KYC Overview (Old Password Visible for ADMIN, Project & Location Dropdowns)</h3>
+        <div id="summaryBar" class="summary-bar"></div>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll No</th><th>Name</th><th>Role</th><th>Username</th>
+                <th>Old Password</th><th>New Password</th>
+                <th>Project</th><th>Process</th><th>Location</th><th>Hours</th>
+                <th>Month Target</th><th>Alert Mobile</th>
+                <th>Account Number</th><th>IFSC Code</th><th>Address</th>
+                <th>KYC Status</th><th>KYC Documents</th><th>Status</th><th>Save</th><th>Delete</th>
+              </tr>
+            </thead>
+            <tbody id="staffBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONTHLY SHEET (LOCATION + SEARCHABLE DISTRICT DROPDOWN + MONTH TARGET + EMPLOYEE HOURS) -->
+    <div id="t-monthly" class="sec">
+      <div class="card">
+        <h3>Monthly Sheet — Month: <input type="month" id="mMonth" style="width:auto;" onchange="loadAll()"></h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;background:#f8fafc;padding:10px;border-radius:6px;border:1px solid #e2e8f0;">
+          <div style="min-width:240px;">
+            <label>Search Location / District</label>
+            <input id="locSearchInput" placeholder="Filter or browse districts..." oninput="filterDistricts()">
+          </div>
+          <div style="min-width:240px;">
+            <label>All Districts Selection Box</label>
+            <select id="bulkDistrictSelect" onchange="applyBulkDistrictFilter()"></select>
+          </div>
+        </div>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll No</th><th>Name</th><th>Project</th><th>Location (All Districts)</th>
+                <th>Hours Worked</th><th>Month Target</th><th>Total</th><th>M.Balance</th><th>Avg</th><th>Save</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE (ADMIN VIEW & CONTROL) -->
+    <div id="t-att" class="sec">
+      <div class="card">
+        <h3>Maintain / Mark Employee Attendance (ADMIN, MANAGER & HR Only)</h3>
+        <form onsubmit="adminSaveAtt(event)">
+          <div class="grid">
+            <div><label>Employee</label><select id="adm_att_emp"></select></div>
+            <div><label>Date</label><input type="date" id="adm_att_date" required></div>
+            <div><label>Check-In</label><input type="time" id="adm_att_in" value="09:00"></div>
+            <div><label>Check-Out</label><input type="time" id="adm_att_out" value="19:00"></div>
+            <div><label>Status</label>
+              <select id="adm_att_status"><option>Present</option><option>Half Day</option><option>Work From Home</option><option>Absent</option></select>
+            </div>
+            <div><label>Remarks</label><input id="adm_att_rem"></div>
+          </div>
+          <button class="btn" type="submit">Save Attendance</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Employee Attendance Log</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Date</th><th>Roll No</th><th>Employee Name</th><th>Project</th><th>Check-In</th><th>Check-Out</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody id="attBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- INDIVIDUAL EMPLOYEE PERFORMANCE DASHBOARD (REFERENCE IMAGE STYLE) -->
+    <div id="t-perf" class="sec">
+      <div class="card perf-shell">
+        <div class="perf-banner">
+          <div>
+            <h3 style="margin:0;">Employee Performance Tracking Dashboard</h3>
+            <small style="opacity:0.9;">Individual Employee Report & Visual Metrics (ADMIN / MANAGER / HR)</small>
+          </div>
+          <div>
+            <label style="color:#fff;display:inline;margin-right:6px;">Select Employee:</label>
+            <select id="perfEmpSelect" style="width:auto;min-width:240px;color:#0f172a;" onchange="renderPerformanceDashboard()"></select>
+          </div>
+        </div>
+        <div id="perfDashboardContent"></div>
+      </div>
+    </div>
+
+    <!-- POWERBI-STYLE 4K REPORTS, ADMIN DOWNLOADS & INDIVIDUAL EMPLOYEE REPORTS -->
+    <div id="t-reports" class="sec">
+      <div class="card pbi-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 style="margin:0;color:#fff;">PowerBI 4K Analytics & Download Center (ADMIN)</h3>
+            <small style="color:#bae6fd;">Auto-generated reports for HR, MANAGER, and Individual EMPLOYEES — Instant Download Enabled</small>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-dl" onclick="downloadReport('HR')">Download HR Report (4K PNG + CSV)</button>
+            <button class="btn-dl" onclick="downloadReport('MANAGER')">Download MANAGER Report (4K PNG + CSV)</button>
+            <button class="btn-dl" onclick="downloadReport('ADMIN')">Download ADMIN Master Report (4K PNG + CSV)</button>
+            <button class="btn-dl" onclick="downloadReport('EMPLOYEE')">Download Selected EMPLOYEE Report</button>
+          </div>
+        </div>
+
+        <div class="pbi-kpis" id="pbiKpis"></div>
+
+        <div style="margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <label style="color:#fff;margin:0;">Inspect Individual EMPLOYEE Report:</label>
+          <select id="empReportSelect" style="width:auto;min-width:240px;" onchange="renderAllReports()"></select>
+          <label style="color:#fff;margin:0;">Report View:</label>
+          <select id="reportScopeSelect" style="width:auto;" onchange="renderAllReports()">
+            <option value="ALL">All Departments (HR + MANAGER + EMPLOYEES)</option>
+            <option value="HR">HR Onboarding, KYC & Attendance Report</option>
+            <option value="MANAGER">MANAGER Team & Target Performance Report</option>
+            <option value="EMPLOYEE">Selected EMPLOYEE Individual Report</option>
+          </select>
+        </div>
+
+        <canvas id="pbiCanvas4K" width="3840" height="2160" class="pbi-canvas"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Reports Sent & Imported by EMPLOYEES (To ADMIN / HR / MANAGER)</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Time</th><th>Employee</th><th>Sent To</th><th>Title</th><th>Summary / Notes</th><th>Download</th></tr></thead>
+            <tbody id="sentReportsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Individual EMPLOYEE Detailed Report Card</h3>
+        <div id="singleEmpReportCard"></div>
+      </div>
+    </div>
+
+    <!-- MOBILE NUMBER CONNECTION & WRONG PASSWORD ALERT LOG -->
+    <div id="t-alerts" class="sec">
+      <div class="card">
+        <h3>Connect Mobile Number for Unauthorized / Wrong Password Alert</h3>
+        <form onsubmit="saveAlertPhone(event)">
+          <div class="grid">
+            <div><label>Target Account / User</label><select id="alertUserSelect"></select></div>
+            <div><label>Connected Alert Mobile Number</label><input id="alertPhoneInput" placeholder="+91 9876543210" required></div>
+          </div>
+          <button class="btn" type="submit">Connect Mobile Number</button>
+        </form>
+        <div class="tw" style="margin-top:14px;">
+          <table>
+            <thead><tr><th>Role</th><th>Username</th><th>Full Name</th><th>Connected Alert Mobile</th></tr></thead>
+            <tbody id="connectedMobilesBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Wrong Password Attempt & Mobile Alert Log</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Time</th><th>Attempted Username</th><th>Target Role</th><th>Alert Mobile</th><th>Alert Status</th></tr></thead>
+            <tbody id="alertLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN CREDENTIALS -->
+    <div id="t-creds" class="sec">
+      <div class="card">
+        <h3>Change ADMIN Username & Password</h3>
+        <form onsubmit="updateAdminCreds(event)" style="max-width:360px;">
+          <label>New ADMIN Username</label><input id="adm_user" required>
+          <label>New ADMIN Password (leave blank to keep current)</label><input type="password" id="adm_pass">
+          <button class="btn" style="margin-top:10px;" type="submit">Update Credentials</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const DISTRICTS = [
+    "All Districts", "Chennai", "Madurai", "Coimbatore", "Tiruchirappalli", "Salem",
+    "Tirunelveli", "Vellore", "Erode", "Thoothukudi", "Thanjavur", "Dindigul",
+    "Kancheepuram", "Tiruppur", "Karur", "Namakkal", "Virudhunagar", "Cuddalore",
+    "Nagapattinam", "Theni", "Krishnagiri", "Dharmapuri", "Ramanathapuram", "Sivaganga",
+    "Ariyalur", "Perambalur", "Pudukkottai", "Tenkasi", "Tirupathur", "Ranipet",
+    "Kallakurichi", "Mayiladuthurai", "Nilgiris", "Kanniyakumari"
+  ];
+
+  const token = localStorage.getItem("suite_token") || "";
+  const user = JSON.parse(localStorage.getItem("suite_user") || "null");
+  if (!token || !user || String(user.role).toUpperCase() !== "ADMIN") window.location.replace("/index.html");
+  document.getElementById("adm_user").value = user.username;
+
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("mMonth").value = today.slice(0, 7);
+  document.getElementById("adm_att_date").value = today;
+
+  let stateData = { users: [], attendance: [], hourly: [], monthly_totals: {}, sent_reports: [] };
+  let activeDistrictFilter = "All Districts";
+
+  function initDistrictDropdowns() {
+    const addLoc = document.getElementById("state");
+    const realDists = DISTRICTS.filter(d => d !== "All Districts");
+    addLoc.innerHTML = realDists.map(d => `<option value="${d}">${d}</option>`).join("");
+    addLoc.value = "Madurai";
+
+    const bulkSel = document.getElementById("bulkDistrictSelect");
+    bulkSel.innerHTML = DISTRICTS.map(d => `<option value="${d}">${d}</option>`).join("");
+  }
+
+  function filterDistricts() {
+    const q = (document.getElementById("locSearchInput").value || "").toLowerCase();
+    const matches = DISTRICTS.filter(d => d.toLowerCase().includes(q));
+    const bulkSel = document.getElementById("bulkDistrictSelect");
+    bulkSel.innerHTML = (matches.length ? matches : DISTRICTS).map(d => `<option value="${d}">${d}</option>`).join("");
+    if (matches.length) {
+      bulkSel.value = matches[0];
+      activeDistrictFilter = matches[0];
+      renderMonthly();
+    }
+  }
+
+  function applyBulkDistrictFilter() {
+    activeDistrictFilter = document.getElementById("bulkDistrictSelect").value;
+    renderMonthly();
+  }
+
+  function showTab(id, btn) {
+    document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".nav-links button").forEach(b => b.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    if (btn) btn.classList.add("active");
+    if (id === "t-reports") renderAllReports();
+    if (id === "t-perf") renderPerformanceDashboard();
+    if (id === "t-alerts") renderAlertsTab();
+  }
+
+  async function api(url, opts = {}) {
+    opts.headers = Object.assign({}, opts.headers || {}, { "Authorization": token });
+    const res = await fetch(url, opts);
+    if (res.status === 401) { window.location.href = "/index.html"; return null; }
+    return res;
+  }
+
+  function getPasswordMap() {
+    return JSON.parse(localStorage.getItem("ta_pw_vault") || "{}");
+  }
+  function savePasswordMap(map) {
+    localStorage.setItem("ta_pw_vault", JSON.stringify(map));
+  }
+  function getMobileMap() {
+    return JSON.parse(localStorage.getItem("ta_mobile_vault") || "{}");
+  }
+  function saveMobileMap(map) {
+    localStorage.setItem("ta_mobile_vault", JSON.stringify(map));
+  }
+
+  async function loadAll() {
+    const m = document.getElementById("mMonth").value;
+    const res = await api(`/api/state?date=${today}&month=${m}`);
+    if (!res) return;
+    const raw = await res.json();
+    stateData = Object.assign({ users: [], attendance: [], hourly: [], monthly_totals: {}, sent_reports: [] }, raw);
+    const localSent = JSON.parse(localStorage.getItem("ta_sent_reports") || "[]");
+    stateData.sent_reports = localSent.length ? localSent : (stateData.sent_reports || []);
+
+    populateEmpSelectors();
+    renderStaff();
+    renderMonthly();
+    renderAttendance();
+    renderPerformanceDashboard();
+    renderAllReports();
+    renderAlertsTab();
+  }
+
+  function populateEmpSelectors() {
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const sel = document.getElementById("empReportSelect");
+    const perfSel = document.getElementById("perfEmpSelect");
+    const attSel = document.getElementById("adm_att_emp");
+    const alertUserSel = document.getElementById("alertUserSelect");
+
+    const prevEmp = sel.value;
+    const prevPerf = perfSel.value;
+
+    sel.innerHTML = emps.map(e => `<option value="${e.id}">${e.roll_no} — ${e.full_name}</option>`).join("");
+    perfSel.innerHTML = emps.map(e => `<option value="${e.id}">${e.roll_no} — ${e.full_name}</option>`).join("");
+    attSel.innerHTML = emps.map(e => `<option value="${e.id}">${e.roll_no} — ${e.full_name}</option>`).join("");
+    alertUserSel.innerHTML = stateData.users.map(u => `<option value="${u.id}">${String(u.role).toUpperCase()} — ${u.username} (${u.full_name || ""})</option>`).join("");
+
+    if (prevEmp && emps.some(e => String(e.id) === String(prevEmp))) sel.value = prevEmp;
+    if (prevPerf && emps.some(e => String(e.id) === String(prevPerf))) perfSel.value = prevPerf;
+  }
+
+  async function addEmployee(e) {
+    e.preventDefault();
+    const payload = {};
+    ["role","roll_no","full_name","username","password","status","project","process","state","m_target","hours_worked","phone","email","dob","gender","joining_date","shift"]
+      .forEach(k => {
+        const el = document.getElementById(k);
+        payload[k] = el ? el.value : "";
+      });
+    payload.role = String(payload.role || "EMPLOYEE").toUpperCase();
+    const res = await api("/api/users/add", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
+    const out = await res.json();
+    if (!out.ok) { alert(out.error); return; }
+
+    if (payload.username && payload.password) {
+      const pMap = getPasswordMap();
+      pMap[payload.username] = payload.password;
+      savePasswordMap(pMap);
+    }
+    if (payload.username && payload.phone) {
+      const mMap = getMobileMap();
+      mMap[payload.username] = payload.phone;
+      saveMobileMap(mMap);
+    }
+
+    e.target.reset();
+    document.getElementById("role").value = "EMPLOYEE";
+    document.getElementById("project").value = "Tagging";
+    document.getElementById("process").value = "0";
+    document.getElementById("state").value = "Madurai";
+    document.getElementById("m_target").value = "108000";
+    document.getElementById("hours_worked").value = "0";
+    document.getElementById("shift").value = "Day Shift";
+    alert("User added!");
+    loadAll();
+  }
+
+  function renderStaff() {
+    const list = stateData.users;
+    const emps = list.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const activeCount = list.filter(u => u.status === "Active").length;
+    const inactiveCount = list.filter(u => u.status !== "Active").length;
+    const kycVer = emps.filter(u => u.kyc_status === "Verified").length;
+    const kycPend = emps.filter(u => u.kyc_status !== "Verified").length;
+    const pMap = getPasswordMap();
+    const mMap = getMobileMap();
+    const realDists = DISTRICTS.filter(d => d !== "All Districts");
+
+    document.getElementById("summaryBar").innerHTML = `
+      <div class="pill">Total Users: ${list.length} (EMPLOYEES: ${emps.length})</div>
+      <div class="pill">Active: ${activeCount} | Inactive: ${inactiveCount}</div>
+      <div class="pill">KYC Verified: ${kycVer} | KYC Pending: ${kycPend}</div>
+    `;
+
+    document.getElementById("staffBody").innerHTML = list.map(u => {
+      const kyc = u.kyc_status || "Pending";
+      const st = u.status || "Active";
+      const r = String(u.role || "EMPLOYEE").toUpperCase();
+      const proj = (u.project === "Annotation") ? "Annotation" : "Tagging";
+      const locVal = realDists.includes(u.state) ? u.state : "Madurai";
+      const oldPw = u.old_password || u.plain_password || pMap[u.username] || "(Set on new/reset)";
+      const mobVal = mMap[u.username] || u.phone || "";
+      const hrsVal = u.hours_worked ?? 0;
+
+      return `<tr>
+        <td><input class="txt-in" style="width:70px;" id="ur-${u.id}" value="${u.roll_no || ""}"></td>
+        <td><input class="txt-in" style="width:110px;" id="un-${u.id}" value="${u.full_name || ""}"></td>
+        <td>
+          <select class="sel-in" id="url-${u.id}">
+            <option value="EMPLOYEE" ${r === "EMPLOYEE" ? "selected" : ""}>EMPLOYEE</option>
+            <option value="MANAGER" ${r === "MANAGER" ? "selected" : ""}>MANAGER</option>
+            <option value="ADMIN" ${r === "ADMIN" ? "selected" : ""}>ADMIN</option>
+            <option value="HR" ${r === "HR" ? "selected" : ""}>HR</option>
+          </select>
+        </td>
+        <td><input class="txt-in" style="width:95px;" id="uu-${u.id}" value="${u.username || ""}"></td>
+        <td><span id="uold-${u.id}" style="font-family:monospace;background:#fef3c7;padding:3px 6px;border-radius:4px;">${oldPw}</span></td>
+        <td><input class="txt-in" style="width:95px;" type="text" id="upw-${u.id}" placeholder="New pw"></td>
+        <td>
+          <select class="sel-in" id="upj-${u.id}">
+            <option value="Tagging" ${proj === "Tagging" ? "selected" : ""}>Tagging</option>
+            <option value="Annotation" ${proj === "Annotation" ? "selected" : ""}>Annotation</option>
+          </select>
+        </td>
+        <td><input class="txt-in" style="width:50px;" id="upr-${u.id}" value="${u.process || ""}"></td>
+        <td>
+          <select class="sel-in" id="ust-${u.id}">
+            ${realDists.map(d => `<option value="${d}" ${locVal === d ? "selected" : ""}>${d}</option>`).join("")}
+          </select>
+        </td>
+        <td><input class="num-in" type="number" step="0.5" id="uhr-${u.id}" value="${hrsVal}"></td>
+        <td><input class="num-in" style="width:72px;" type="number" id="umt-${u.id}" value="${u.m_target || 108000}"></td>
+        <td><input class="txt-in" style="width:105px;" id="uph-${u.id}" value="${mobVal}"></td>
+        <td><input class="txt-in" style="width:115px;" id="uac-${u.id}" value="${u.bank_account || ""}"></td>
+        <td><input class="txt-in" style="width:95px;" id="uif-${u.id}" value="${u.ifsc_code || ""}"></td>
+        <td><input class="txt-in" style="width:130px;" id="uad-${u.id}" value="${u.address || ""}"></td>
+        <td>
+          <select class="sel-in" id="uks-${u.id}">
+            <option value="Pending" ${kyc === "Pending" ? "selected" : ""}>Pending</option>
+            <option value="Verified" ${kyc === "Verified" ? "selected" : ""}>Verified</option>
+          </select>
+        </td>
+        <td><input class="txt-in" style="width:130px;" id="ukd-${u.id}" value="${u.kyc_docs || ""}"></td>
+        <td>
+          <select class="sel-in" id="usts-${u.id}">
+            <option value="Active" ${st === "Active" ? "selected" : ""}>Active</option>
+            <option value="Inactive" ${st === "Inactive" ? "selected" : ""}>Inactive</option>
+          </select>
+        </td>
+        <td><button class="btn" onclick="saveInlineUser(${u.id})">Save</button></td>
+        <td><button class="btn-del" onclick="delUser(${u.id})">Delete</button></td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function saveInlineUser(id) {
+    const uname = document.getElementById(`uu-${id}`).value;
+    const newPw = document.getElementById(`upw-${id}`).value;
+    const mob = document.getElementById(`uph-${id}`).value;
+    const hrs = parseFloat(document.getElementById(`uhr-${id}`).value || 0);
+    const mTarg = parseInt(document.getElementById(`umt-${id}`).value || 108000);
+
+    const payload = {
+      id,
+      roll_no: document.getElementById(`ur-${id}`).value,
+      full_name: document.getElementById(`un-${id}`).value,
+      role: String(document.getElementById(`url-${id}`).value || "EMPLOYEE").toUpperCase(),
+      username: uname,
+      new_password: newPw,
+      project: document.getElementById(`upj-${id}`).value,
+      process: document.getElementById(`upr-${id}`).value,
+      state: document.getElementById(`ust-${id}`).value,
+      hours_worked: hrs,
+      m_target: mTarg,
+      phone: mob,
+      bank_account: document.getElementById(`uac-${id}`).value,
+      ifsc_code: document.getElementById(`uif-${id}`).value,
+      address: document.getElementById(`uad-${id}`).value,
+      kyc_status: document.getElementById(`uks-${id}`).value,
+      kyc_docs: document.getElementById(`ukd-${id}`).value,
+      status: document.getElementById(`usts-${id}`).value
+    };
+    const res = await api("/api/users/inline_update", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
+    const out = await res.json();
+    if (!out.ok) { alert(out.error); return; }
+
+    if (newPw) {
+      const pMap = getPasswordMap();
+      pMap[uname] = newPw;
+      savePasswordMap(pMap);
+    }
+    if (mob) {
+      const mMap = getMobileMap();
+      mMap[uname] = mob;
+      saveMobileMap(mMap);
+    }
+    const hMap = JSON.parse(localStorage.getItem("ta_emp_hours") || "{}");
+    hMap[id] = hrs;
+    localStorage.setItem("ta_emp_hours", JSON.stringify(hMap));
+
+    alert("Row saved!");
+    loadAll();
+  }
+
+  async function delUser(id) {
+    if (!confirm("Delete this user?")) return;
+    await api("/api/users/delete", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id}) });
+    loadAll();
+  }
+
+  function renderMonthly() {
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const filtered = activeDistrictFilter === "All Districts"
+      ? emps
+      : emps.filter(e => (e.state || "Madurai") === activeDistrictFilter);
+    const realDists = DISTRICTS.filter(d => d !== "All Districts");
+    const hMap = JSON.parse(localStorage.getItem("ta_emp_hours") || "{}");
+    const allImports = JSON.parse(localStorage.getItem("ta_imported_reports") || "[]");
+
+    document.getElementById("monthlyBody").innerHTML = filtered.map(emp => {
+      const importedUnits = allImports
+        .filter(x => String(x.employee_id) === String(emp.id) || x.roll_no === emp.roll_no)
+        .reduce((acc, x) => acc + (Number(x.total_completed) || 0), 0);
+      const tot = (stateData.monthly_totals[emp.id] || 0) + importedUnits;
+      const mTarget = emp.m_target || 108000;
+      const mBal = mTarget - tot;
+      const avg = mTarget > 0 ? ((tot/mTarget)*100).toFixed(2)+"%" : "0.00%";
+      const proj = (emp.project === "Annotation") ? "Annotation" : "Tagging";
+      const locVal = realDists.includes(emp.state) ? emp.state : "Madurai";
+      const hrsVal = hMap[emp.id] ?? emp.hours_worked ?? 0;
+
+      return `<tr>
+        <td>${emp.roll_no}</td><td><strong>${emp.full_name}</strong></td>
+        <td>
+          <select class="sel-in" id="mp-${emp.id}">
+            <option value="Tagging" ${proj === "Tagging" ? "selected" : ""}>Tagging</option>
+            <option value="Annotation" ${proj === "Annotation" ? "selected" : ""}>Annotation</option>
+          </select>
+        </td>
+        <td>
+          <select class="sel-in" id="ms-${emp.id}">
+            ${realDists.map(d => `<option value="${d}" ${locVal === d ? "selected" : ""}>${d}</option>`).join("")}
+          </select>
+        </td>
+        <td><input class="num-in" type="number" step="0.5" id="mhrs-${emp.id}" value="${hrsVal}"></td>
+        <td><input class="num-in" style="width:72px;" type="number" id="mmt-${emp.id}" value="${mTarget}"></td>
+        <td><strong>${tot}</strong></td><td>${mBal}</td><td>${avg}</td>
+        <td><button class="btn" onclick="saveM(${emp.id})">Save</button></td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function saveM(user_id) {
+    const hrs = parseFloat(document.getElementById(`mhrs-${user_id}`).value || 0);
+    const hMap = JSON.parse(localStorage.getItem("ta_emp_hours") || "{}");
+    hMap[user_id] = hrs;
+    localStorage.setItem("ta_emp_hours", JSON.stringify(hMap));
+
+    await api("/api/monthly/update", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        user_id,
+        project: document.getElementById(`mp-${user_id}`).value,
+        state: document.getElementById(`ms-${user_id}`).value,
+        hours_worked: hrs,
+        m_target: document.getElementById(`mmt-${user_id}`).value
+      })
+    });
+    alert("Monthly row & employee hours saved!");
+    loadAll();
+  }
+
+  async function adminSaveAtt(e) {
+    e.preventDefault();
+    const res = await api("/api/attendance/add", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        user_id: parseInt(document.getElementById("adm_att_emp").value),
+        att_date: document.getElementById("adm_att_date").value,
+        check_in: document.getElementById("adm_att_in").value,
+        check_out: document.getElementById("adm_att_out").value,
+        status: document.getElementById("adm_att_status").value,
+        remarks: document.getElementById("adm_att_rem").value
+      })
+    });
+    if (res && res.ok) {
+      alert("Attendance updated by ADMIN!");
+      loadAll();
+    }
+  }
+
+  function renderAttendance() {
+    document.getElementById("attBody").innerHTML = stateData.attendance.map(a =>
+      `<tr><td>${a.att_date}</td><td>${a.roll_no}</td><td>${a.full_name}</td><td>${a.project}</td><td>${a.check_in}</td><td>${a.check_out}</td><td>${a.status}</td><td>${a.remarks}</td></tr>`
+    ).join("");
+  }
+
+  function renderPerformanceDashboard() {
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const selId = parseInt(document.getElementById("perfEmpSelect").value || (emps[0] && emps[0].id) || 0);
+    const emp = emps.find(e => e.id === selId) || emps[0];
+    if (!emp) {
+      document.getElementById("perfDashboardContent").innerHTML = "<p>No employee data available.</p>";
+      return;
+    }
+    const hMap = JSON.parse(localStorage.getItem("ta_emp_hours") || "{}");
+    const allImports = JSON.parse(localStorage.getItem("ta_imported_reports") || "[]");
+    const empImports = allImports.filter(x => String(x.employee_id) === String(emp.id) || x.roll_no === emp.roll_no);
+    const importedUnits = empImports.reduce((acc, x) => acc + (Number(x.total_completed) || 0), 0);
+
+    const hrs = hMap[emp.id] ?? emp.hours_worked ?? 0;
+    const mTot = (stateData.monthly_totals[emp.id] || 0) + importedUnits;
+    const mTarg = emp.m_target || 108000;
+    const pct = Math.min(100, mTarg > 0 ? Math.round((mTot / mTarg) * 100) : 0);
+    const hrsPct = Math.min(100, Math.round((hrs / 200) * 100));
+    const empReports = (stateData.sent_reports || []).filter(r => String(r.employee_id) === String(emp.id) || r.roll_no === emp.roll_no);
+
+    document.getElementById("perfDashboardContent").innerHTML = `
+      <div class="perf-grid">
+        <div class="perf-left">
+          <div class="perf-avatar">${(emp.full_name || "E").slice(0,1).toUpperCase()}</div>
+          <h4 style="margin:4px 0;">${emp.full_name}</h4>
+          <div style="font-size:12px;">${emp.roll_no} • ${emp.state || "Madurai"}</div>
+          <div class="perf-pill-dark">Hours Worked</div>
+          <div style="font-size:24px;font-weight:bold;">${hrs} hrs</div>
+          <div style="font-size:12px;margin-top:6px;">Project: <strong>${emp.project || "Tagging"}</strong></div>
+          <div style="font-size:12px;">Monthly Output: <strong>${mTot.toLocaleString()}</strong></div>
+          <div class="perf-pill-dark">Month Calendar</div>
+          <div class="perf-cal">${Array.from({length:28}, (_,i)=>`<div>${i+1}</div>`).join("")}</div>
+        </div>
+        <div>
+          <div class="perf-right-top">
+            <div class="perf-panel">
+              <strong style="font-size:14px;">Target & Hours Progress</strong>
+              <div class="donut-wrap">
+                <div class="donut-card">
+                  <div class="donut" style="background:conic-gradient(#5c140e ${pct*3.6}deg, #f9dfd9 0deg);"><span>${pct}%</span></div>
+                  <small><strong>Month Target</strong></small>
+                </div>
+                <div class="donut-card">
+                  <div class="donut" style="background:conic-gradient(#b45309 ${hrsPct*3.6}deg, #fef3c7 0deg);"><span>${hrsPct}%</span></div>
+                  <small><strong>Work Hours</strong></small>
+                </div>
+              </div>
+            </div>
+            <div class="perf-panel">
+              <strong style="font-size:14px;">Sent & Imported Reports (${empReports.length + empImports.length})</strong>
+              <div style="margin-top:8px;font-size:12px;">
+                ${empImports.slice(0,2).map(imp => `<div style="background:#dcfce7;padding:6px 8px;border-radius:6px;margin-bottom:6px;"><strong>Imported: ${imp.file_name}</strong> (${imp.total_completed} units, ${imp.efficiency})</div>`).join("")}
+                ${empReports.slice(0,3).map(r => `<div style="background:#fef3c7;padding:6px 8px;border-radius:6px;margin-bottom:6px;"><strong>${r.title}</strong> → ${r.recipient} (${r.sent_at})</div>`).join("") || "<div>No reports submitted yet.</div>"}
+              </div>
+            </div>
+          </div>
+          <div class="perf-panel">
+            <strong style="font-size:14px;">Report & Output Breakdown</strong>
+            <div class="bar-row"><span style="width:130px;">Monthly Output</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div><strong>${mTot} / ${mTarg}</strong></div>
+            <div class="bar-row"><span style="width:130px;">Logged Hours</span><div class="bar-track"><div class="bar-fill" style="width:${hrsPct}%;background:#059669;"></div></div><strong>${hrs} hrs</strong></div>
+            <div class="bar-row"><span style="width:130px;">Imported Files</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, empImports.length*25)}%;background:#2563eb;"></div></div><strong>${empImports.length}</strong></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAllReports() {
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const allImports = JSON.parse(localStorage.getItem("ta_imported_reports") || "[]");
+    const kycVerified = emps.filter(e => e.kyc_status === "Verified").length;
+    const presentCount = stateData.attendance.filter(a => a.status === "Present" || a.status === "Work From Home").length;
+    const totalMonthlyVol = emps.reduce((acc, e) => {
+      const impU = allImports.filter(x => String(x.employee_id) === String(e.id) || x.roll_no === e.roll_no).reduce((s, x) => s + (Number(x.total_completed) || 0), 0);
+      return acc + (stateData.monthly_totals[e.id] || 0) + impU;
+    }, 0);
+
+    document.getElementById("pbiKpis").innerHTML = `
+      <div class="pbi-kpi"><div>Total EMPLOYEES</div><div class="v">${emps.length}</div></div>
+      <div class="pbi-kpi"><div>HR KYC Verified</div><div class="v" style="color:#34d399;">${kycVerified}/${emps.length}</div></div>
+      <div class="pbi-kpi"><div>Attendance Logs</div><div class="v" style="color:#fbbf24;">${stateData.attendance.length} (${presentCount} Present)</div></div>
+      <div class="pbi-kpi"><div>Monthly Output</div><div class="v" style="color:#c084fc;">${totalMonthlyVol.toLocaleString()}</div></div>
+    `;
+
+    const selEmpId = parseInt(document.getElementById("empReportSelect").value || (emps[0] && emps[0].id) || 0);
+    const selEmp = emps.find(e => e.id === selEmpId) || emps[0];
+    if (selEmp) {
+      const impU = allImports.filter(x => String(x.employee_id) === String(selEmp.id) || x.roll_no === selEmp.roll_no).reduce((s, x) => s + (Number(x.total_completed) || 0), 0);
+      const mTot = (stateData.monthly_totals[selEmp.id] || 0) + impU;
+      const mTarg = selEmp.m_target || 108000;
+      const pct = mTarg > 0 ? ((mTot / mTarg) * 100).toFixed(2) : "0.00";
+      const empAtt = stateData.attendance.filter(a => a.user_id === selEmp.id || a.roll_no === selEmp.roll_no);
+      document.getElementById("singleEmpReportCard").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h4 style="margin:0;">${selEmp.full_name} (${selEmp.roll_no}) — ${selEmp.project || "Tagging"} (${selEmp.state || "Madurai"})</h4>
+            <small>KYC: <strong>${selEmp.kyc_status || "Pending"}</strong> | Monthly Output: <strong>${mTot}</strong> / ${mTarg} (<strong>${pct}%</strong>) | Attendance Entries: <strong>${empAtt.length}</strong></small>
+          </div>
+          <button class="btn-dl" onclick="downloadSingleEmployeeReport(${selEmp.id})">Download ${selEmp.roll_no} Report</button>
+        </div>
+      `;
+    } else {
+      document.getElementById("singleEmpReportCard").innerHTML = "<small>No employee records found.</small>";
+    }
+
+    document.getElementById("sentReportsBody").innerHTML = (stateData.sent_reports || []).map((r, idx) => `
+      <tr>
+        <td>${r.sent_at || ""}</td>
+        <td><strong>${r.employee_name || ""}</strong> (${r.roll_no || ""})</td>
+        <td><span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:4px;font-weight:bold;">${r.recipient || "ADMIN"}</span></td>
+        <td><strong>${r.title || "Employee Report"}</strong></td>
+        <td>${r.summary || ""}</td>
+        <td><button class="btn btn-sm" onclick="downloadSentReport(${idx})">Download</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="6">No reports sent by EMPLOYEES yet.</td></tr>`;
+
+    draw4KPowerBIChart(document.getElementById("reportScopeSelect").value, selEmp, allImports);
+  }
+
+  function draw4KPowerBIChart(scope, selEmp, allImports = []) {
+    const canvas = document.getElementById("pbiCanvas4K");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#090d16");
+    bg.addColorStop(0.5, "#111827");
+    bg.addColorStop(1, "#0f172a");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 64px Arial";
+    ctx.fillText(`VINSUP DATA ANNOTATION — 4K POWERBI REPORT [${scope}]`, 120, 140);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "34px Arial";
+    ctx.fillText(`Generated: ${new Date().toLocaleString()} | ADMIN Download Ready`, 120, 200);
+
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE").slice(0, 12);
+    const colors = ["#38bdf8","#34d399","#f59e0b","#a855f7","#f43f5e","#06b6d4","#84cc16","#fb923c"];
+    const baseY = 1750;
+    const vals = emps.map(e => {
+      const impU = allImports.filter(x => String(x.employee_id) === String(e.id) || x.roll_no === e.roll_no).reduce((s, x) => s + (Number(x.total_completed) || 0), 0);
+      return (stateData.monthly_totals[e.id] || 0) + impU;
+    });
+    const maxVal = Math.max(1000, ...vals);
+
+    emps.forEach((emp, i) => {
+      const val = vals[i];
+      const barH = Math.max(40, Math.round((val / maxVal) * 1250));
+      const x = 160 + i * 290;
+      const y = baseY - barH;
+      const grad = ctx.createLinearGradient(0, y, 0, baseY);
+      grad.addColorStop(0, colors[i % colors.length]);
+      grad.addColorStop(1, "#1e293b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, 180, barH);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 28px Arial";
+      ctx.fillText(String(val), x + 10, y - 18);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "26px Arial";
+      ctx.fillText((emp.full_name || emp.roll_no || "").slice(0, 14), x, baseY + 45);
+    });
+
+    if (selEmp) {
+      ctx.fillStyle = "#34d399";
+      ctx.font = "bold 38px Arial";
+      ctx.fillText(`Highlighted EMPLOYEE: ${selEmp.full_name} (${selEmp.roll_no}) — KYC: ${selEmp.kyc_status || "Pending"}`, 120, 1940);
+    }
+  }
+
+  function downloadReport(type) {
+    const canvas = document.getElementById("pbiCanvas4K");
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `Vinsup_${type}_4K_Report_${today}.png`;
+    a.click();
+
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const allImports = JSON.parse(localStorage.getItem("ta_imported_reports") || "[]");
+    const csvRows = [["Roll_No","Name","Role","Project","Location","KYC_Status","Monthly_Total","Month_Target"]];
+    emps.forEach(e => {
+      const impU = allImports.filter(x => String(x.employee_id) === String(e.id) || x.roll_no === e.roll_no).reduce((s, x) => s + (Number(x.total_completed) || 0), 0);
+      csvRows.push([e.roll_no, e.full_name, String(e.role).toUpperCase(), e.project, e.state, e.kyc_status, (stateData.monthly_totals[e.id] || 0) + impU, e.m_target || 108000]);
+    });
+    const csvContent = "data:text/csv;charset=utf-8," + csvRows.map(r => r.map(x => `"${String(x||"").replace(/"/g,'""')}"`).join(",")).join("\n");
+    const csvLink = document.createElement("a");
+    csvLink.href = encodeURI(csvContent);
+    csvLink.download = `Vinsup_${type}_Report_${today}.csv`;
+    csvLink.click();
+  }
+
+  function downloadSingleEmployeeReport(empId) {
+    const emp = stateData.users.find(u => u.id === empId);
+    if (!emp) return;
+    const allImports = JSON.parse(localStorage.getItem("ta_imported_reports") || "[]");
+    const impU = allImports.filter(x => String(x.employee_id) === String(emp.id) || x.roll_no === emp.roll_no).reduce((s, x) => s + (Number(x.total_completed) || 0), 0);
+    const blob = new Blob([JSON.stringify({
+      generated_at: new Date().toISOString(),
+      employee: emp,
+      monthly_total: (stateData.monthly_totals[emp.id] || 0) + impU,
+      attendance: stateData.attendance.filter(a => a.user_id === emp.id || a.roll_no === emp.roll_no)
+    }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Employee_Report_${emp.roll_no}_${emp.full_name.replace(/\s+/g,"_")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadSentReport(idx) {
+    const rep = (stateData.sent_reports || [])[idx];
+    if (!rep) return;
+    const blob = new Blob([JSON.stringify(rep, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Sent_Report_${rep.roll_no || "EMP"}_${idx + 1}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function saveAlertPhone(e) {
+    e.preventDefault();
+    const uid = parseInt(document.getElementById("alertUserSelect").value, 10);
+    const u = stateData.users.find(x => Number(x.id) === uid);
+    const ph = document.getElementById("alertPhoneInput").value.trim();
+    if (!u || !ph) {
+      alert("Select a user and enter a valid mobile number.");
+      return;
+    }
+    const mMap = getMobileMap();
+    mMap[u.username] = ph;
+    saveMobileMap(mMap);
+
+    await api("/api/users/inline_update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: u.id,
+        roll_no: u.roll_no || "",
+        full_name: u.full_name || "",
+        role: String(u.role || "EMPLOYEE").toUpperCase(),
+        username: u.username || "",
+        project: u.project || "Tagging",
+        process: u.process || "0",
+        state: u.state || "Madurai",
+        hours_worked: u.hours_worked || 0,
+        m_target: u.m_target || 108000,
+        phone: ph,
+        bank_account: u.bank_account || "",
+        ifsc_code: u.ifsc_code || "",
+        address: u.address || "",
+        kyc_status: u.kyc_status || "Pending",
+        kyc_docs: u.kyc_docs || "",
+        status: u.status || "Active"
+      })
+    }).catch(() => {});
+
+    document.getElementById("alertPhoneInput").value = "";
+    alert(`Mobile ${ph} connected to ${String(u.role).toUpperCase()} (${u.username})!`);
+    loadAll();
+  }
+
+  function renderAlertsTab() {
+    const mMap = getMobileMap();
+    document.getElementById("connectedMobilesBody").innerHTML = (stateData.users || []).map(u => {
+      const mob = mMap[u.username] || u.phone || "Not Connected";
+      return `<tr>
+        <td><strong>${String(u.role || "").toUpperCase()}</strong></td>
+        <td>${u.username || ""}</td>
+        <td>${u.full_name || ""}</td>
+        <td><strong style="color:${mob === 'Not Connected' ? '#dc2626' : '#16a34a'};">${mob}</strong></td>
+      </tr>`;
+    }).join("");
+
+    const logs = JSON.parse(localStorage.getItem("ta_security_alerts") || "[]");
+    document.getElementById("alertLogBody").innerHTML = logs.map(l => `
+      <tr>
+        <td>${l.time || ""}</td>
+        <td><strong>${l.username || ""}</strong></td>
+        <td>${String(l.role || "").toUpperCase()}</td>
+        <td><strong>${l.phone || "Not Connected"}</strong></td>
+        <td><span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:4px;font-weight:bold;">${l.status || "ALERT SENT"}</span></td>
+      </tr>
+    `).join("") || `<tr><td colspan="5">No unauthorized password attempts recorded yet.</td></tr>`;
+  }
+
+  async function updateAdminCreds(e) {
+    e.preventDefault();
+    const newU = document.getElementById("adm_user").value.trim();
+    const newP = document.getElementById("adm_pass").value;
+    await api("/api/admin/credentials", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ username: newU, password: newP })
+    });
+    if (newP) {
+      const pMap = getPasswordMap();
+      pMap[newU] = newP;
+      savePasswordMap(pMap);
+    }
+    document.getElementById("adm_pass").value = "";
+    alert("ADMIN credentials updated!");
+  }
+
+  async function logout() {
+    await api("/api/logout", { method:"POST" });
+    localStorage.clear();
+    window.location.replace("/index.html");
+  }
+
+  initDistrictDropdowns();
+  loadAll();
+</script>
+</body>
+</html>

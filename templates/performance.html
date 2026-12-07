@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PERFORMANCE LEADERBOARD</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#0f172a; color:#fff; }
+  .nav { background:#020617; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #1e293b; }
+  .nav button { background:#2563eb; color:#fff; border:none; padding:7px 13px; border-radius:5px; cursor:pointer; font-weight:bold; font-size:12px; margin-left:6px; }
+  .wrap { max-width:1100px; margin:20px auto; padding:0 16px; }
+  .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:20px; }
+  input[type="month"] { padding:7px 10px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-weight:bold; }
+  .row-card { background:#0f172a; padding:12px 14px; border-radius:8px; margin-bottom:10px; }
+  .row-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:7px; }
+  .track { width:100%; height:14px; background:#1e293b; border-radius:7px; overflow:hidden; }
+  .fill { height:100%; border-radius:7px; transition:width 0.35s ease; }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="/image_f53d5d.png" alt="Logo" style="height:30px;background:#fff;padding:2px 5px;border-radius:4px;" onerror="this.style.display='none'">
+      <strong id="perfBanner">PERFORMANCE LEADERBOARD</strong>
+    </div>
+    <div>
+      <button onclick="goBack()">Back to Dashboard</button>
+      <button style="background:#334155;" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="margin:0;color:#38bdf8;">Employee Performance Ranking</h2>
+          <small style="color:#94a3b8;">Report-based ranking (1st, 2nd, 3rd...) & percentage across all employees</small>
+        </div>
+        <div>
+          <input type="month" id="lbMonth" onchange="loadLeaderboard()">
+        </div>
+      </div>
+      <div id="lbList" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+<script>
+  const token = localStorage.getItem("suite_token") || "";
+  const user = JSON.parse(localStorage.getItem("suite_user") || "null");
+  const role = String((user && user.role) || "").toUpperCase();
+  if (!token || !user || !["ADMIN", "MANAGER", "HR"].includes(role)) {
+    window.location.replace("/index.html");
+  }
+
+  document.getElementById("perfBanner").innerText = `${role} — PERFORMANCE LEADERBOARD`;
+  document.getElementById("lbMonth").value = new Date().toISOString().slice(0, 7);
+
+  function rankLabel(n) {
+    if (n % 100 >= 11 && n % 100 <= 13) return n + "th";
+    if (n % 10 === 1) return n + "st";
+    if (n % 10 === 2) return n + "nd";
+    if (n % 10 === 3) return n + "rd";
+    return n + "th";
+  }
+
+  function goBack() {
+    if (role === "ADMIN") window.location.replace("/admin.html");
+    else if (role === "MANAGER") window.location.replace("/manager.html");
+    else window.location.replace("/hr.html");
+  }
+
+  async function api(url, opts = {}) {
+    opts.headers = Object.assign({}, opts.headers || {}, { "Authorization": token });
+    const res = await fetch(url, opts);
+    if (res.status === 401) { window.location.replace("/index.html"); return null; }
+    return res;
+  }
+
+  async function loadLeaderboard() {
+    const m = document.getElementById("lbMonth").value;
+    const res = await api(`/api/performance/leaderboard?month=${m}`);
+    if (!res) return;
+    const data = await res.json();
+    const list = data.leaderboard || [];
+    document.getElementById("lbList").innerHTML = list.map(emp => {
+      const w = Math.min(100, Math.max(3, emp.percentage));
+      return `<div class="row-card" style="border-left:6px solid ${emp.color};">
+        <div class="row-top">
+          <div>
+            <span style="background:${emp.color};color:#fff;padding:2px 9px;border-radius:10px;font-weight:bold;font-size:12px;margin-right:8px;">#${rankLabel(emp.rank)}</span>
+            <strong>${emp.full_name}</strong>
+            <span style="color:#94a3b8;font-size:12px;"> (${emp.roll_no} • ${emp.project} • ${emp.state})</span>
+          </div>
+          <div>
+            <span>Report Score: <strong>${emp.total_score.toLocaleString()}</strong> / ${emp.m_target.toLocaleString()}</span>
+            <strong style="margin-left:12px;color:${emp.color};font-size:15px;">${emp.percentage}%</strong>
+          </div>
+        </div>
+        <div class="track"><div class="fill" style="width:${w}%;background:${emp.color};"></div></div>
+      </div>`;
+    }).join("") || `<p style="color:#94a3b8;">No employee report data found.</p>`;
+  }
+
+  async function logout() {
+    await api("/api/logout", { method: "POST" });
+    localStorage.clear();
+    window.location.replace("/index.html");
+  }
+
+  loadLeaderboard();
+</script>
+</body>
+</html>

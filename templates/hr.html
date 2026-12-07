@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HR DASHBOARD — Honos Suite</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#f8fafc; color:#0f172a; }
+  .nav { background:#0f172a; color:#fff; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .nav-links button { background:transparent; color:#cbd5e1; border:1px solid #334155; padding:7px 13px; border-radius:5px; cursor:pointer; margin-right:6px; font-weight:bold; font-size:12px; }
+  .nav-links button.active, .nav-links button:hover { background:#2563eb; color:#fff; border-color:#2563eb; }
+  .wrap { padding:20px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:18px; margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+  label { display:block; font-size:11.5px; font-weight:bold; margin-bottom:4px; color:#334155; }
+  input, select { width:100%; padding:7px; border:1px solid #cbd5e1; border-radius:4px; box-sizing:border-box; font-size:12.5px; }
+  .tw { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th, td { border:1px solid #cbd5e1; padding:7px; font-size:12px; text-align:left; white-space:nowrap; }
+  th { background:#f1f5f9; }
+  .btn { background:#0f172a; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold; margin-top:8px; }
+  .btn-dl { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; border:none; padding:7px 13px; border-radius:5px; cursor:pointer; font-weight:bold; font-size:12px; }
+  .pbi-box { background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#0c4a6e 100%); color:#fff; border-radius:12px; padding:18px; border:2px solid #38bdf8; }
+  .pbi-canvas { width:100%; max-width:100%; height:auto; border-radius:10px; background:#0b1120; display:block; margin-top:12px; }
+  .perf-shell { background:#fcf8f2; border:2px solid #5c140e; border-radius:16px; padding:18px; color:#2b110e; }
+  .perf-panel { background:#fffaf2; border:1px solid #decbb2; border-radius:12px; padding:14px; margin-top:12px; }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <div><strong>HR DASHBOARD</strong> — Onboarding, KYC, Attendance Control, Performance & 4K HR Report</div>
+    <div class="nav-links">
+      <button class="active" onclick="showTab('h-kyc', this)">KYC & Details</button>
+      <button onclick="showTab('h-att', this)">Attendance Control</button>
+      <button onclick="showTab('h-perf', this)">Employee Performance</button>
+      <button onclick="showTab('h-rep', this)">HR 4K Report</button>
+      <button onclick="showTab('h-alert', this)">Alert Mobile</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div id="h-kyc" class="sec">
+      <div class="card">
+        <h3>Complete EMPLOYEE Details & KYC</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Roll No</th><th>Name</th><th>Phone</th><th>Email</th><th>DOB</th><th>Address</th><th>Joining</th><th>Shift</th><th>Bank</th><th>Emergency</th><th>KYC Status</th><th>KYC Docs</th><th>Update</th></tr></thead>
+            <tbody id="hrBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="h-att" class="sec">
+      <div class="card">
+        <h3>Maintain / Mark EMPLOYEE Attendance (HR & MANAGER Authority)</h3>
+        <form onsubmit="saveHrAtt(event)">
+          <div class="grid">
+            <div><label>EMPLOYEE</label><select id="hr_att_emp"></select></div>
+            <div><label>Date</label><input type="date" id="hr_att_date" required></div>
+            <div><label>Check-In</label><input type="time" id="hr_att_in" value="09:00"></div>
+            <div><label>Check-Out</label><input type="time" id="hr_att_out" value="19:00"></div>
+            <div><label>Status</label>
+              <select id="hr_att_status"><option>Present</option><option>Half Day</option><option>Work From Home</option><option>Absent</option></select>
+            </div>
+            <div><label>Remarks</label><input id="hr_att_rem"></div>
+          </div>
+          <button class="btn" type="submit">Save Attendance</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>EMPLOYEE Attendance Records</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Date</th><th>Roll No</th><th>Name</th><th>Project</th><th>Check-In</th><th>Check-Out</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody id="attBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="h-perf" class="sec">
+      <div class="card perf-shell">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h3 style="margin:0;">Individual EMPLOYEE Performance Dashboard</h3>
+          <select id="hrPerfSelect" style="width:auto;min-width:240px;" onchange="renderHrPerf()"></select>
+        </div>
+        <div id="hrPerfCard" class="perf-panel"></div>
+      </div>
+    </div>
+
+    <div id="h-rep" class="sec">
+      <div class="card pbi-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 style="margin:0;color:#fff;">PowerBI 4K HR Operations & KYC Report</h3>
+            <small style="color:#bae6fd;">Auto-generated report — ADMIN can download directly from ADMIN Panel</small>
+          </div>
+          <button class="btn-dl" onclick="downloadHrReport()">Download HR 4K Report</button>
+        </div>
+        <canvas id="hrCanvas4K" width="3840" height="2160" class="pbi-canvas"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Reports Sent by EMPLOYEES to HR</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Time</th><th>Employee</th><th>Title</th><th>Summary / Notes</th></tr></thead>
+            <tbody id="hrInboxBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="h-alert" class="sec">
+      <div class="card">
+        <h3>Connect HR Alert Mobile Number</h3>
+        <form onsubmit="saveHrPhone(event)" style="max-width:420px;">
+          <label>HR Mobile Number (for Wrong Password Alerts)</label>
+          <input id="hrAlertPhone" placeholder="+91 9876543210" required>
+          <button class="btn" type="submit">Connect Mobile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const token = localStorage.getItem("suite_token") || "";
+  const user = JSON.parse(localStorage.getItem("suite_user") || "null");
+  if (!token || !user || String(user.role).toUpperCase() !== "HR") window.location.href = "/index.html";
+
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("hr_att_date").value = today;
+  const mMapInit = JSON.parse(localStorage.getItem("ta_mobile_vault") || "{}");
+  if (user && mMapInit[user.username]) document.getElementById("hrAlertPhone").value = mMapInit[user.username];
+
+  let stateData = { users: [], attendance: [], monthly_totals: {}, sent_reports: [] };
+
+  function showTab(id, btn) {
+    document.querySelectorAll(".sec").forEach(s => s.style.display = "none");
+    document.querySelectorAll(".nav-links button").forEach(b => b.classList.remove("active"));
+    document.getElementById(id).style.display = "block";
+    if (btn) btn.classList.add("active");
+    if (id === "h-rep") renderHrReport();
+    if (id === "h-perf") renderHrPerf();
+  }
+  document.querySelectorAll(".sec").forEach((s, i) => s.style.display = i === 0 ? "block" : "none");
+
+  async function api(url, opts = {}) {
+    opts.headers = Object.assign({}, opts.headers || {}, { "Authorization": token });
+    const res = await fetch(url, opts);
+    if (res.status === 401) { window.location.href = "/index.html"; return null; }
+    return res;
+  }
+
+  async function loadAll() {
+    const res = await api(`/api/state?date=${today}&month=${today.slice(0,7)}`);
+    if (!res) return;
+    const raw = await res.json();
+    stateData = Object.assign({ users: [], attendance: [], monthly_totals: {}, sent_reports: [] }, raw);
+    const localSent = JSON.parse(localStorage.getItem("ta_sent_reports") || "[]");
+    stateData.sent_reports = localSent.length ? localSent : (stateData.sent_reports || []);
+
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    document.getElementById("hr_att_emp").innerHTML = emps.map(e => `<option value="${e.id}">${e.roll_no} — ${e.full_name}</option>`).join("");
+    document.getElementById("hrPerfSelect").innerHTML = emps.map(e => `<option value="${e.id}">${e.roll_no} — ${e.full_name}</option>`).join("");
+
+    document.getElementById("hrBody").innerHTML = emps.map(u => `
+      <tr>
+        <td>${u.roll_no}</td><td><strong>${u.full_name}</strong></td><td>${u.phone}</td><td>${u.email}</td>
+        <td>${u.dob}</td><td>${u.address}</td><td>${u.joining_date}</td><td>${u.shift}</td>
+        <td>${u.bank_details}</td><td>${u.emergency_contact}</td><td><strong>${u.kyc_status}</strong></td><td>${u.kyc_docs}</td>
+        <td><button class="btn" style="margin:0;" onclick="updKyc(${u.id}, '${u.kyc_docs||''}')">KYC</button></td>
+      </tr>
+    `).join("");
+
+    document.getElementById("attBody").innerHTML = stateData.attendance.map(a =>
+      `<tr><td>${a.att_date}</td><td>${a.roll_no}</td><td>${a.full_name}</td><td>${a.project}</td><td>${a.check_in}</td><td>${a.check_out}</td><td>${a.status}</td><td>${a.remarks}</td></tr>`
+    ).join("");
+
+    renderHrReport();
+    renderHrPerf();
+  }
+
+  async function saveHrAtt(e) {
+    e.preventDefault();
+    const res = await api("/api/attendance/add", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        user_id: parseInt(document.getElementById("hr_att_emp").value),
+        att_date: document.getElementById("hr_att_date").value,
+        check_in: document.getElementById("hr_att_in").value,
+        check_out: document.getElementById("hr_att_out").value,
+        status: document.getElementById("hr_att_status").value,
+        remarks: document.getElementById("hr_att_rem").value
+      })
+    });
+    if (res && res.ok) {
+      alert("Attendance marked by HR!");
+      loadAll();
+    }
+  }
+
+  function renderHrPerf() {
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const selId = parseInt(document.getElementById("hrPerfSelect").value || (emps[0] && emps[0].id) || 0);
+    const emp = emps.find(e => e.id === selId) || emps[0];
+    if (!emp) return;
+    const hMap = JSON.parse(localStorage.getItem("ta_emp_hours") || "{}");
+    const hrs = hMap[emp.id] ?? emp.hours_worked ?? 0;
+    document.getElementById("hrPerfCard").innerHTML = `
+      <h4>${emp.full_name} (${emp.roll_no}) — KYC: <strong>${emp.kyc_status || "Pending"}</strong></h4>
+      <p><strong>Hours Worked:</strong> ${hrs} hrs | <strong>Location:</strong> ${emp.state || "Madurai"} | <strong>Docs:</strong> ${emp.kyc_docs || "N/A"}</p>
+    `;
+  }
+
+  function renderHrReport() {
+    const inbox = (stateData.sent_reports || []).filter(r => r.recipient === "HR" || r.recipient === "ALL");
+    document.getElementById("hrInboxBody").innerHTML = inbox.map(r => `
+      <tr><td>${r.sent_at||""}</td><td><strong>${r.employee_name||""}</strong></td><td>${r.title||""}</td><td>${r.summary||""}</td></tr>
+    `).join("") || `<tr><td colspan="4">No reports sent to HR yet.</td></tr>`;
+
+    const emps = stateData.users.filter(u => String(u.role).toUpperCase() === "EMPLOYEE");
+    const verified = emps.filter(e => e.kyc_status === "Verified").length;
+    const pending = emps.length - verified;
+    const c = document.getElementById("hrCanvas4K");
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#0b1120";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 62px Arial";
+    ctx.fillText("HR POWERBI 4K REPORT — KYC & ATTENDANCE ANALYTICS", 120, 140);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "42px Arial";
+    ctx.fillText(`Total EMPLOYEES: ${emps.length} | KYC Verified: ${verified} | KYC Pending: ${pending} | Attendance Entries: ${stateData.attendance.length}`, 120, 240);
+
+    ctx.fillStyle = "#34d399";
+    ctx.fillRect(260, 500, Math.max(120, verified * 140), 260);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(`Verified (${verified})`, 280, 650);
+
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(260, 900, Math.max(120, pending * 140), 260);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(`Pending (${pending})`, 280, 1050);
+  }
+
+  function downloadHrReport() {
+    const a = document.createElement("a");
+    a.href = document.getElementById("hrCanvas4K").toDataURL("image/png");
+    a.download = `HR_4K_Report_${today}.png`;
+    a.click();
+  }
+
+  function saveHrPhone(e) {
+    e.preventDefault();
+    const mMap = JSON.parse(localStorage.getItem("ta_mobile_vault") || "{}");
+    mMap[user.username] = document.getElementById("hrAlertPhone").value.trim();
+    localStorage.setItem("ta_mobile_vault", JSON.stringify(mMap));
+    alert("HR alert mobile connected!");
+  }
+
+  async function updKyc(id, oldDocs) {
+    const docs = prompt("KYC Documents:", oldDocs);
+    if (docs === null) return;
+    const status = confirm("Mark Verified? (OK=Verified, Cancel=Pending)") ? "Verified" : "Pending";
+    await api("/api/users/kyc", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id, kyc_status:status, kyc_docs:docs}) });
+    loadAll();
+  }
+
+  async function logout() {
+    await api("/api/logout", { method:"POST" });
+    localStorage.clear();
+    window.location.href = "/index.html";
+  }
+
+  loadAll();
+</script>
+</body>
+</html>

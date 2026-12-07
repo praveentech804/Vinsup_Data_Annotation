@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EMPLOYEE DASHBOARD</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#f8fafc; color:#0f172a; }
+  .nav { background:#0f172a; color:#fff; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .nav button { background:#334155; color:#fff; border:none; padding:7px 13px; border-radius:5px; cursor:pointer; font-weight:bold; font-size:12px; }
+  .nav button:hover { background:#2563eb; }
+  .wrap { padding:20px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:18px; margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:12px; align-items:end; }
+  label { display:block; font-size:11.5px; font-weight:bold; margin-bottom:5px; color:#334155; }
+  input, select { width:100%; height:36px; padding:7px 9px; border:1px solid #cbd5e1; border-radius:5px; box-sizing:border-box; font-size:12.5px; }
+  .btn { background:#0f172a; color:#fff; border:none; padding:9px 15px; border-radius:5px; cursor:pointer; font-weight:bold; margin-top:12px; }
+  .btn:hover { background:#2563eb; }
+  .tw { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th, td { border:1px solid #cbd5e1; padding:6px; font-size:12px; text-align:center; white-space:nowrap; }
+  th { background:#f1f5f9; }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="/image_f53d5d.png" alt="Logo" style="height:30px;background:#fff;padding:2px 5px;border-radius:4px;" onerror="this.style.display='none'">
+      <strong id="empBanner">EMPLOYEE DASHBOARD</strong>
+    </div>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <h3>Mark Present / Absent & View Manager Approval</h3>
+      <form onsubmit="submitEmployeeAttendance(event)">
+        <div class="grid">
+          <div>
+            <label>Date</label>
+            <input type="date" id="emp_att_date" required>
+          </div>
+          <div>
+            <label>Status</label>
+            <select id="emp_att_status">
+              <option value="Present">Present</option>
+              <option value="Absent">Absent</option>
+              <option value="Half Day">Half Day</option>
+              <option value="Work From Home">Work From Home</option>
+            </select>
+          </div>
+          <div>
+            <label>Remarks</label>
+            <input id="emp_att_remarks" placeholder="Optional remarks">
+          </div>
+        </div>
+        <button class="btn" type="submit">Submit Attendance</button>
+      </form>
+
+      <div class="tw" style="margin-top:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Manager Approval</th>
+              <th>Approved By</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="empAttBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Monthly Summary — Month: <input type="month" id="mMonth" style="width:auto;" onchange="loadAll()"></h3>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr><th>Roll No</th><th>Name</th><th>Project</th><th>Location</th><th>Hours</th><th>Month Target</th><th>Total</th><th>Balance</th><th>Avg</th></tr>
+          </thead>
+          <tbody id="monthlyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const token = localStorage.getItem("suite_token") || "";
+  const user = JSON.parse(localStorage.getItem("suite_user") || "null");
+  if (!token || !user || String(user.role).toUpperCase() !== "EMPLOYEE") {
+    window.location.replace("/index.html");
+  }
+
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("emp_att_date").value = today;
+  document.getElementById("mMonth").value = today.slice(0, 7);
+  document.getElementById("empBanner").innerText = `EMPLOYEE — ${user.full_name} (${user.roll_no})`;
+
+  async function api(url, opts = {}) {
+    opts.headers = Object.assign({}, opts.headers || {}, { "Authorization": token });
+    const res = await fetch(url, opts);
+    if (res.status === 401) { window.location.replace("/index.html"); return null; }
+    return res;
+  }
+
+  async function submitEmployeeAttendance(e) {
+    e.preventDefault();
+    const res = await api("/api/attendance/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: user.id,
+        att_date: document.getElementById("emp_att_date").value,
+        status: document.getElementById("emp_att_status").value,
+        remarks: document.getElementById("emp_att_remarks").value
+      })
+    });
+    if (res && res.ok) {
+      alert("Attendance sent for Manager approval!");
+      loadAll();
+    }
+  }
+
+  async function loadAll() {
+    const m = document.getElementById("mMonth").value;
+    const res = await api(`/api/state?date=${today}&month=${m}`);
+    if (!res) return;
+    const data = await res.json();
+
+    const mineAtt = (data.attendance || []).filter(a => Number(a.user_id) === Number(user.id));
+    document.getElementById("empAttBody").innerHTML = mineAtt.map(a => {
+      const appr = a.approval_status || "Pending";
+      const col = appr === "Approved" ? "#16a34a" : (appr === "Rejected" ? "#dc2626" : "#d97706");
+      return `<tr>
+        <td>${a.att_date}</td>
+        <td><strong>${a.status}</strong></td>
+        <td><strong style="color:${col};">${appr}</strong></td>
+        <td>${a.approved_by || "-"}</td>
+        <td>${a.remarks || "-"}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="5">No attendance records yet.</td></tr>`;
+
+    const me = (data.users || []).find(u => Number(u.id) === Number(user.id)) || user;
+    const tot = (data.monthly_totals && data.monthly_totals[me.id]) || 0;
+    const targ = me.m_target || 108000;
+    const avg = targ > 0 ? ((tot / targ) * 100).toFixed(2) + "%" : "0.00%";
+    document.getElementById("monthlyBody").innerHTML = `<tr>
+      <td>${me.roll_no || ""}</td>
+      <td><strong>${me.full_name || ""}</strong></td>
+      <td>${me.project || "Tagging"}</td>
+      <td>${me.state || "Madurai"}</td>
+      <td>${me.hours_worked || 0}</td>
+      <td>${targ}</td>
+      <td><strong>${tot}</strong></td>
+      <td>${targ - tot}</td>
+      <td>${avg}</td>
+    </tr>`;
+  }
+
+  async function logout() {
+    await api("/api/logout", { method: "POST" });
+    localStorage.clear();
+    window.location.replace("/index.html");
+  }
+
+  loadAll();
+</script>
+</body>
+</html>

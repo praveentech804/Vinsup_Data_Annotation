@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MANAGER DASHBOARD</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#f8fafc; color:#0f172a; }
+  .nav { background:#0f172a; color:#fff; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .nav button { background:#334155; color:#fff; border:none; padding:7px 13px; border-radius:5px; cursor:pointer; font-weight:bold; font-size:12px; margin-left:6px; }
+  .nav button:hover { background:#2563eb; }
+  .wrap { padding:20px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:18px; margin-bottom:18px; }
+  .btn { background:#16a34a; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px; }
+  .btn-del { background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px; }
+  .tw { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th, td { border:1px solid #cbd5e1; padding:6px; font-size:12px; text-align:center; white-space:nowrap; }
+  th { background:#f1f5f9; }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="/image_f53d5d.png" alt="Logo" style="height:30px;background:#fff;padding:2px 5px;border-radius:4px;" onerror="this.style.display='none'">
+      <strong id="mgrBanner">MANAGER DASHBOARD</strong>
+    </div>
+    <div>
+      <button onclick="window.location.href='/performance.html'">Performance Leaderboard</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <h3>Employee Attendance Approval — Month: <input type="month" id="mMonth" style="width:auto;" onchange="loadAll()"></h3>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Roll No</th>
+              <th>Employee</th>
+              <th>Status</th>
+              <th>Remarks</th>
+              <th>Approval</th>
+              <th>Approved By</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="attBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const token = localStorage.getItem("suite_token") || "";
+  const user = JSON.parse(localStorage.getItem("suite_user") || "null");
+  if (!token || !user || !["MANAGER", "ADMIN"].includes(String(user.role).toUpperCase())) {
+    window.location.replace("/index.html");
+  }
+
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("mMonth").value = today.slice(0, 7);
+  document.getElementById("mgrBanner").innerText = `${String(user.role).toUpperCase()} — ${user.full_name}`;
+
+  async function api(url, opts = {}) {
+    opts.headers = Object.assign({}, opts.headers || {}, { "Authorization": token });
+    const res = await fetch(url, opts);
+    if (res.status === 401) { window.location.replace("/index.html"); return null; }
+    return res;
+  }
+
+  async function approveAttendance(attendance_id, decision) {
+    const res = await api("/api/attendance/approve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ attendance_id, decision })
+    });
+    if (res && res.ok) {
+      alert(`Attendance ${decision}! Reflected on Employee dashboard.`);
+      loadAll();
+    }
+  }
+
+  async function loadAll() {
+    const res = await api(`/api/state?date=${today}&month=${document.getElementById("mMonth").value}`);
+    if (!res) return;
+    const data = await res.json();
+    document.getElementById("attBody").innerHTML = (data.attendance || []).map(a => {
+      const appr = a.approval_status || "Pending";
+      return `<tr>
+        <td>${a.att_date}</td>
+        <td>${a.roll_no || ""}</td>
+        <td><strong>${a.full_name || ""}</strong></td>
+        <td>${a.status}</td>
+        <td>${a.remarks || "-"}</td>
+        <td><strong>${appr}</strong></td>
+        <td>${a.approved_by || "-"}</td>
+        <td>
+          <button class="btn" onclick="approveAttendance(${a.id}, 'Approved')">Approve</button>
+          <button class="btn-del" onclick="approveAttendance(${a.id}, 'Rejected')">Reject</button>
+        </td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="8">No attendance entries.</td></tr>`;
+  }
+
+  async function logout() {
+    await api("/api/logout", { method: "POST" });
+    localStorage.clear();
+    window.location.replace("/index.html");
+  }
+
+  loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login — Vinsup Data Annotation</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#0f172a; display:flex; align-items:center; justify-content:center; min-height:100vh; color:#0f172a; }
+  .box { background:#fff; width:100%; max-width:390px; padding:28px; border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,0.35); text-align:center; }
+  h2 { margin:6px 0 4px; color:#0f172a; font-size:20px; }
+  .sub { font-size:12px; color:#475569; margin-bottom:16px; }
+  label { display:block; text-align:left; font-size:12px; font-weight:bold; margin-top:10px; margin-bottom:4px; color:#334155; }
+  input { width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; box-sizing:border-box; font-size:13px; }
+  button { width:100%; margin-top:16px; padding:10px; background:#0f172a; color:#fff; border:none; border-radius:6px; font-weight:bold; font-size:14px; cursor:pointer; }
+  button:hover { background:#2563eb; }
+  .err { color:#dc2626; font-size:12px; margin-top:10px; font-weight:bold; min-height:18px; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <img src="/image_f53d5d.png" alt="Logo" style="height:40px;margin:0 auto 6px;display:block;" onerror="this.style.display='none'">
+    <h2>Vinsup Data Annotation</h2>
+    <div class="sub">Enter Name or Username & Password</div>
+    <form onsubmit="handleLogin(event)">
+      <label>Name or Username</label>
+      <input id="login_name" required placeholder="Enter Name or Username">
+      <label>Password</label>
+      <input type="password" id="login_pass" required placeholder="Enter Password">
+      <button type="submit">Login</button>
+      <div class="err" id="errMsg"></div>
+    </form>
+  </div>
+<script>
+  async function handleLogin(e) {
+    e.preventDefault();
+    const name = document.getElementById("login_name").value.trim();
+    const password = document.getElementById("login_pass").value;
+    const errEl = document.getElementById("errMsg");
+    errEl.textContent = "";
+
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        errEl.textContent = data.error || "Invalid credentials.";
+        return;
+      }
+      const u = data.user || {};
+      u.role = String(u.role || "EMPLOYEE").toUpperCase();
+      localStorage.setItem("suite_token", data.token || "");
+      localStorage.setItem("suite_user", JSON.stringify(u));
+
+      if (u.role === "ADMIN") window.location.replace("/admin.html");
+      else if (u.role === "MANAGER") window.location.replace("/manager.html");
+      else if (u.role === "HR") window.location.replace("/hr.html");
+      else window.location.replace("/employee.html");
+    } catch (_) {
+      errEl.textContent = "Server connection failed.";
+    }
+  }
+</script>
+</body>
+</html>
