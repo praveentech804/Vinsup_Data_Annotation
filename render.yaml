@@ -2,8 +2,8 @@ services:
   - type: web
     name: vinsup-data-annotation
     runtime: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python sync_employees.py && gunicorn --workers 2 --threads 2 app:app
+    buildCommand: pip install -r requirements.txt && python -m py_compile app.py
+    startCommand: python sync_employees.py && gunicorn --workers 2 --threads 2 --bind 0.0.0.0:$PORT app:app
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
