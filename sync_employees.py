@@ -14,7 +14,7 @@ def find_csv():
     for p in [
         os.getenv("EMPLOYEES_CSV_PATH", "").strip(),
         os.path.join(BASE_DIR, "vinsup_employees.csv"),
-        "/home/praveen/Downloads/Team Matrix.xlsx - Vinsup Details.csv",
+        os.path.expanduser("~/Downloads/Team Matrix.xlsx - Vinsup Details.csv"),
     ]:
         if p and os.path.exists(p):
             return p
@@ -30,7 +30,7 @@ def build_rows():
         reader = csv.DictReader(f)
         seen = set()
         for idx, r in enumerate(reader):
-            cols = {k: (v or "").strip() for k, v in r.items() if k}
+            cols = {k.strip(): (v or "").strip() for k, v in r.items() if k}
             name = " ".join((cols.get("NAME") or cols.get("Name") or cols.get("Employee") or "").split())
             if not name:
                 continue
