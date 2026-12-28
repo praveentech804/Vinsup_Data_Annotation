@@ -5,7 +5,7 @@ import secrets
 import json
 import urllib.request
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, session, send_from_directory
 
 app = Flask(__name__, template_folder="templates")
 app.secret_key = os.getenv("SECRET_KEY", "change-this-in-render-env")
@@ -19,7 +19,6 @@ if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 USE_POSTGRES = bool(DATABASE_URL)
-SESSIONS = {}
 
 ALERT_WEBHOOK_URL = os.getenv("ALERT_WEBHOOK_URL", "").strip()
 SMS_API_URL = os.getenv("SMS_API_URL", "").strip()
@@ -147,6 +146,14 @@ def init_db():
     """)
 
     cur.execute(f"""
+        CREATE TABLE IF NOT EXISTS auth_tokens (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            created_at TEXT DEFAULT ''
+        )
+    """)
+
+    cur.execute(f"""
         CREATE TABLE IF NOT EXISTS attendance (
             id {pk},
             user_id INTEGER NOT NULL,
@@ -234,9 +241,44 @@ except Exception as e:
     print(f"[INIT_DB WARNING] {e}")
 
 
+def extract_token() -> str:
+    auth = (request.headers.get("Authorization") or "").strip()
+    if auth.lower().startswith("bearer "):
+        auth = auth[7:].strip()
+    if auth:
+        return auth
+    return (request.args.get("token") or request.cookies.get("auth_token") or "").strip()
+
+
 def current_user():
-    token = request.headers.get("Authorization", "")
-    return SESSIONS.get(token)
+    token = extract_token()
+    conn, ph = get_db()
+    cur = conn.cursor()
+    user = None
+    if token:
+        cur.execute(
+            q("""SELECT u.id, u.roll_no, u.full_name, u.username, u.role, u.project, u.status
+                 FROM auth_tokens t JOIN users u ON t.user_id = u.id
+                 WHERE t.token = ?""", ph),
+            (token,)
+        )
+        row = cur.fetchone()
+        if row:
+            user = dict(row)
+    if not user and session.get("user_id"):
+        cur.execute(
+            q("""SELECT id, roll_no, full_name, username, role, project, status
+                 FROM users WHERE id = ?""", ph),
+            (session["user_id"],)
+        )
+        row = cur.fetchone()
+        if row:
+            user = dict(row)
+    cur.close()
+    conn.close()
+    if user:
+        user["role"] = str(user.get("role", "EMPLOYEE")).upper()
+    return user
 
 
 def build_leaderboard(conn, ph, month_str):
@@ -366,23 +408,45 @@ def api_login():
 
     user_obj = dict(row)
     user_obj["role"] = str(user_obj.get("role", "EMPLOYEE")).upper()
+    if user_obj.get("status") != "Active":
+        cur.close()
+        conn.close()
+        return jsonify({"ok": False, "error": "Account is Inactive."}), 403
+
+    token = secrets.token_hex(24)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute(q("UPDATE users SET old_password = ? WHERE id = ?", ph), (raw_pw, user_obj["id"]))
+    cur.execute(
+        q("INSERT INTO auth_tokens (token, user_id, created_at) VALUES (?, ?, ?)", ph),
+        (token, user_obj["id"], now_str)
+    )
     conn.commit()
     cur.close()
     conn.close()
 
-    if user_obj.get("status") != "Active":
-        return jsonify({"ok": False, "error": "Account is Inactive."}), 403
+    session["user_id"] = user_obj["id"]
+    session["role"] = user_obj["role"]
+    session["username"] = user_obj["username"]
 
-    token = secrets.token_hex(24)
-    SESSIONS[token] = user_obj
-    return jsonify({"ok": True, "token": token, "user": user_obj})
+    resp = jsonify({"ok": True, "token": token, "user": user_obj})
+    resp.set_cookie("auth_token", token, httponly=True, samesite="Lax")
+    return resp
 
 
 @app.route("/api/logout", methods=["POST"])
 def api_logout():
-    SESSIONS.pop(request.headers.get("Authorization", ""), None)
-    return jsonify({"ok": True})
+    token = extract_token()
+    if token:
+        conn, ph = get_db()
+        cur = conn.cursor()
+        cur.execute(q("DELETE FROM auth_tokens WHERE token = ?", ph), (token,))
+        conn.commit()
+        cur.close()
+        conn.close()
+    session.clear()
+    resp = jsonify({"ok": True})
+    resp.delete_cookie("auth_token")
+    return resp
 
 
 @app.route("/api/me")
