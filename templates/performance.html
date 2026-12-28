@@ -15,6 +15,8 @@
   .track { width:100%; height:14px; background:#1e293b; border-radius:7px; overflow:hidden; }
   .fill { height:100%; border-radius:7px; transition:width 0.35s ease; }
 </style>
+
+<style id='fixed_date_month_bar'>.date-month-lock,.filter-date-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}input[type='date'],input[type='month']{min-width:145px;flex:0 0 auto;}</style>
 </head>
 <body>
   <div class="nav">
@@ -108,5 +110,7 @@
 
   loadLeaderboard();
 </script>
+
+<datalist id="project_suggestions"><option value="Tagging"><option value="Annotation"><option value="LiDAR"><option value="OCR"><option value="QA"></datalist>
 </body>
 </html>

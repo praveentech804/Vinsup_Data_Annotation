@@ -54,6 +54,8 @@
   .bar-track { flex:1; height:12px; background:#f6e7c8; border-radius:6px; overflow:hidden; }
   .bar-fill { height:100%; background:#d97706; border-radius:6px; }
 </style>
+
+<style id='fixed_date_month_bar'>.date-month-lock,.filter-date-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}input[type='date'],input[type='month']{min-width:145px;flex:0 0 auto;}</style>
 </head>
 <body>
   <div class="nav">
@@ -96,10 +98,7 @@
               <select id="status"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
             </div>
             <div><label>Project</label>
-              <select id="project">
-                <option value="Tagging" selected>Tagging</option>
-                <option value="Annotation">Annotation</option>
-              </select>
+              <input type="text" id="project" name="project" class="form-control" list="project_suggestions" placeholder="Enter project name (any)" autocomplete="off" />
             </div>
             <div><label>Process</label><input id="process" value="0"></div>
             <div><label>Location (District)</label>

@@ -24,6 +24,8 @@
   .perf-shell { background:#fcf8f2; border:2px solid #5c140e; border-radius:16px; padding:18px; color:#2b110e; }
   .perf-panel { background:#fffaf2; border:1px solid #decbb2; border-radius:12px; padding:14px; margin-top:12px; }
 </style>
+
+<style id='fixed_date_month_bar'>.date-month-lock,.filter-date-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}input[type='date'],input[type='month']{min-width:145px;flex:0 0 auto;}</style>
 </head>
 <body>
   <div class="nav">
@@ -276,5 +278,7 @@
 
   loadAll();
 </script>
+
+<datalist id="project_suggestions"><option value="Tagging"><option value="Annotation"><option value="LiDAR"><option value="OCR"><option value="QA"></datalist>
 </body>
 </html>
